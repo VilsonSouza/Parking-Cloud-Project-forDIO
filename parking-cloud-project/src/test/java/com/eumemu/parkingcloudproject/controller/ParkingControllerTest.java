@@ -139,13 +139,15 @@ class ParkingControllerTest  extends AbstractContainerBase{
         jdbc.update("insert into parking (id, license, state, model, color, entry_date, exit_date, bill) "
                 + "values ('antigo', 'ABC-1234', 'SP', 'GOL', 'AZUL', now() - interval '2 day', now(), 53)");
 
-        authenticated().get("/parking/{id}", "antigo").then()
+        double oldBill = authenticated().get("/parking/{id}", "antigo").then()
                 .statusCode(HttpStatus.OK.value())
-                .body("bill", Matchers.equalTo(53.0f));
+                .extract().jsonPath().getDouble("bill");
+        assertEquals(53.0, oldBill);
 
         String id = create();
-        authenticated().post("/parking/{id}", id).then()
+        double newBill = authenticated().post("/parking/{id}", id).then()
                 .statusCode(HttpStatus.OK.value())
-                .body("bill", Matchers.equalTo(5.0f));
+                .extract().jsonPath().getDouble("bill");
+        assertEquals(5.0, newBill);
     }
 }
