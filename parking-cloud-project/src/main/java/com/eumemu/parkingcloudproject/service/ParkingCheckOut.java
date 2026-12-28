@@ -2,40 +2,32 @@ package com.eumemu.parkingcloudproject.service;
 
 import com.eumemu.parkingcloudproject.model.Parking;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
 public class ParkingCheckOut {
-    public static final int ONE_HOUR = 60;
-    public static final int TWENTY_FOUR_HOUR = 24 * ONE_HOUR;
-    public static final double ONE_HOUR_VALUE = 5.00;
-    public static final double ADDITIONAL_PER_HOUR_VALUE = 2.00;
-    public static final double DAY_VALUE = 20.00;
+    private static final long ONE_HOUR = 60;
+    private static final long ONE_DAY = 24 * ONE_HOUR;
+    private static final long FIRST_HOUR_VALUE = 5;
+    private static final long ADDITIONAL_HOUR_VALUE = 2;
+    private static final long DAY_VALUE = 20;
 
-    public static Double getBill(Parking parking){
-        return getBill(parking.getEntryDate(),parking.getExitDate());
+    public static BigDecimal getBill(Parking parking) {
+        return getBill(parking.getEntryDate(), parking.getExitDate());
     }
 
-    private static Double getBill(LocalDateTime entryDate, LocalDateTime exitDate) {
-        long minutes = entryDate.until(exitDate, ChronoUnit.MINUTES);
-        Double bill = 0.0;
-        if (minutes <= ONE_HOUR) {
-            return ONE_HOUR_VALUE;
-        }
-        if (minutes <= TWENTY_FOUR_HOUR) {
-            bill = ONE_HOUR_VALUE;
-            int hours = (int) (minutes / ONE_HOUR);
-            System.out.println(hours);
-            for (int i = 0; i < hours; i++) {
-                bill += ADDITIONAL_PER_HOUR_VALUE;
-            }
-            return bill;
-        }
-        int days = (int) (minutes / TWENTY_FOUR_HOUR);
-        System.out.println(days);
-        for (int i = 0; i < days; i++) {
-            bill += DAY_VALUE;
-        }
-        return bill;
+    /**
+     * R$ 5 na primeira hora, R$ 2 por hora adicional iniciada,
+     * com teto de R$ 20 a cada período de 24 horas.
+     */
+    private static BigDecimal getBill(LocalDateTime entryDate, LocalDateTime exitDate) {
+        long minutes = Math.max(1, entryDate.until(exitDate, ChronoUnit.MINUTES));
+        long days = minutes / ONE_DAY;
+        long rest = minutes % ONE_DAY;
+        long restValue = rest == 0 ? 0
+                : Math.min(DAY_VALUE, FIRST_HOUR_VALUE + ADDITIONAL_HOUR_VALUE * ((rest - 1) / ONE_HOUR));
+        return BigDecimal.valueOf(days * DAY_VALUE + restValue).setScale(2, RoundingMode.UNNECESSARY);
     }
 }

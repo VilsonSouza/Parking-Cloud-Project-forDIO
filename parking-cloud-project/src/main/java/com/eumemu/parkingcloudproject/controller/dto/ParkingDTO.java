@@ -3,6 +3,7 @@ package com.eumemu.parkingcloudproject.controller.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -17,7 +18,7 @@ public class ParkingDTO {
     private LocalDateTime entryDate;
     @JsonFormat(pattern = "dd/MM/yyyy HH:mm")
     private LocalDateTime exitDate;
-    private Double bill;
+    private BigDecimal bill;
 
     public String getId() {
         return id;
@@ -75,11 +76,11 @@ public class ParkingDTO {
         this.exitDate = exitDate;
     }
 
-    public Double getBill() {
+    public BigDecimal getBill() {
         return bill;
     }
 
-    public void setBill(Double bill) {
+    public void setBill(BigDecimal bill) {
         this.bill = bill;
     }
 }

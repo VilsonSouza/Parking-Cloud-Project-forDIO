@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 
 @RestController
@@ -45,7 +46,7 @@ public class ParkingController {
 
     @PostMapping
     @ApiOperation("create a new parking")
-    public ResponseEntity<ParkingDTO>  create(@RequestBody ParkingCreateDTO dto){
+    public ResponseEntity<ParkingDTO>  create(@Valid @RequestBody ParkingCreateDTO dto){
         var parkingCreate = parkingMapper.toParkingCreate(dto);
         var parking = parkingService.create(parkingCreate);
         var result = parkingMapper.toParkingDTO(parking);
@@ -62,7 +63,7 @@ public class ParkingController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ParkingDTO>  update(@PathVariable String id,@RequestBody ParkingCreateDTO dto){
+    public ResponseEntity<ParkingDTO>  update(@PathVariable String id,@Valid @RequestBody ParkingCreateDTO dto){
         var parkingCreate = parkingMapper.toParkingCreate(dto);
         var parking = parkingService.update(id,parkingCreate);
         var result = parkingMapper.toParkingDTO(parking);

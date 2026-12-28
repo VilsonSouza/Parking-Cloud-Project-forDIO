@@ -1,9 +1,15 @@
 package com.eumemu.parkingcloudproject.controller.dto;
 
+import javax.validation.constraints.NotBlank;
+
 public class ParkingCreateDTO {
+    @NotBlank
     private String license;
+    @NotBlank
     private String state;
+    @NotBlank
     private String model;
+    @NotBlank
     private String color;
 
     public String getLicense() {
