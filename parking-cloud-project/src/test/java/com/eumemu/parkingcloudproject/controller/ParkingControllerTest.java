@@ -6,10 +6,20 @@ import io.restassured.specification.RequestSpecification;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -18,6 +28,9 @@ class ParkingControllerTest  extends AbstractContainerBase{
 
     @LocalServerPort
     private int randomPort;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @BeforeEach
     public void setUpTest(){
@@ -89,5 +102,44 @@ class ParkingControllerTest  extends AbstractContainerBase{
                 .then()
                 .statusCode(HttpStatus.OK.value());
         authenticated().delete("/parking/{id}", id).then().statusCode(HttpStatus.NO_CONTENT.value());
+    }
+
+    @Test
+    void acceptsOnlyOneOfTwoSimultaneousCheckOuts() {
+        for (int round = 0; round < 10; round++) {
+            String id = create();
+            var start = new CountDownLatch(1);
+            var requests = IntStream.range(0, 2)
+                    .mapToObj(i -> CompletableFuture.supplyAsync(() -> {
+                        try {
+                            start.await();
+                        } catch (InterruptedException e) {
+                            throw new IllegalStateException(e);
+                        }
+                        return authenticated().post("/parking/{id}", id).statusCode();
+                    }))
+                    .collect(Collectors.toList());
+            start.countDown();
+
+            var statuses = requests.stream().map(CompletableFuture::join).sorted().collect(Collectors.toList());
+            assertEquals(List.of(200, 409), statuses);
+        }
+    }
+
+    /** Banco criado pela versão anterior: coluna bill em ponto flutuante. */
+    @Test
+    void readsAndChecksOutDataFromPreviousSchema() {
+        jdbc.execute("alter table parking alter column bill type double precision");
+        jdbc.update("insert into parking (id, license, state, model, color, entry_date, exit_date, bill) "
+                + "values ('antigo', 'ABC-1234', 'SP', 'GOL', 'AZUL', now() - interval '2 day', now(), 53)");
+
+        authenticated().get("/parking/{id}", "antigo").then()
+                .statusCode(HttpStatus.OK.value())
+                .body("bill", Matchers.equalTo(53.0f));
+
+        String id = create();
+        authenticated().post("/parking/{id}", id).then()
+                .statusCode(HttpStatus.OK.value())
+                .body("bill", Matchers.equalTo(5.0f));
     }
 }
