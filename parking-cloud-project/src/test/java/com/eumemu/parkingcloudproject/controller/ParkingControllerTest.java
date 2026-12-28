@@ -1,6 +1,7 @@
 package com.eumemu.parkingcloudproject.controller;
 
 import com.eumemu.parkingcloudproject.controller.dto.ParkingCreateDTO;
+import com.zaxxer.hikari.HikariDataSource;
 import io.restassured.RestAssured;
 import io.restassured.specification.RequestSpecification;
 import org.hamcrest.Matchers;
@@ -31,6 +32,9 @@ class ParkingControllerTest  extends AbstractContainerBase{
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private HikariDataSource dataSource;
 
     @BeforeEach
     public void setUpTest(){
@@ -130,6 +134,8 @@ class ParkingControllerTest  extends AbstractContainerBase{
     @Test
     void readsAndChecksOutDataFromPreviousSchema() {
         jdbc.execute("alter table parking alter column bill type double precision");
+        // Simula o reinício da aplicação: conexões novas, sem planos em cache.
+        dataSource.getHikariPoolMXBean().softEvictConnections();
         jdbc.update("insert into parking (id, license, state, model, color, entry_date, exit_date, bill) "
                 + "values ('antigo', 'ABC-1234', 'SP', 'GOL', 'AZUL', now() - interval '2 day', now(), 53)");
 
