@@ -1,5 +1,6 @@
 package com.eumemu.parkingcloudproject.service;
 
+import com.eumemu.parkingcloudproject.exception.ParkingAlreadyCheckedOutException;
 import com.eumemu.parkingcloudproject.exception.ParkingNotFoundException;
 import com.eumemu.parkingcloudproject.model.Parking;
 import com.eumemu.parkingcloudproject.repository.ParkingRepository;
@@ -63,7 +64,11 @@ public class ParkingService {
     }
     @Transactional
     public Parking checkOut(String id){
-        Parking parking = findById(id);
+        Parking parking = parkingRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ParkingNotFoundException(id));
+        if (parking.getExitDate() != null) {
+            throw new ParkingAlreadyCheckedOutException(id);
+        }
         parking.setExitDate(LocalDateTime.now());
         parking.setBill(ParkingCheckOut.getBill(parking));
         parkingRepository.save(parking);

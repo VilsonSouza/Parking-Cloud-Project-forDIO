@@ -1,7 +1,9 @@
 package com.eumemu.parkingcloudproject.model;
 
+import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Id;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -14,7 +16,8 @@ public class Parking {
     private String color;
     private LocalDateTime entryDate;
     private LocalDateTime exitDate;
-    private Double bill;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal bill;
 
     public Parking(String id, String license, String state, String model, String color) {
         this.id = id;
@@ -84,11 +87,11 @@ public class Parking {
         this.exitDate = exitDate;
     }
 
-    public Double getBill() {
+    public BigDecimal getBill() {
         return bill;
     }
 
-    public void setBill(Double bill) {
+    public void setBill(BigDecimal bill) {
         this.bill = bill;
     }
 }

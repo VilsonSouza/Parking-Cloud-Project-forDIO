@@ -1,5 +1,6 @@
 package com.eumemu.parkingcloudproject.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -14,12 +15,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration
 public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
 
+    @Value("${app.security.username}")
+    private String username;
+
+    @Value("${app.security.password}")
+    private String password;
 
     @Override
     protected void configure(AuthenticationManagerBuilder auth) throws Exception {
         auth.inMemoryAuthentication()
-                .withUser("user")
-                .password(passwordEncoder().encode("dio@123456"))
+                .withUser(username)
+                .password(passwordEncoder().encode(password))
                 .roles("USER")
                 .and()
                 .passwordEncoder(passwordEncoder());
@@ -27,7 +33,9 @@ public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
 
     @Override
     protected void configure(HttpSecurity http) throws Exception {
-        http.authorizeRequests()
+        // API sem sessão, autenticada por Basic Auth. Reavaliar se houver front-end web.
+        http.csrf().disable()
+                .authorizeRequests()
                 .antMatchers("/swagger-ui.html")
                 .permitAll()  .antMatchers("/swagger-resources/**").permitAll()
                 .antMatchers("/webjars/**").permitAll()
