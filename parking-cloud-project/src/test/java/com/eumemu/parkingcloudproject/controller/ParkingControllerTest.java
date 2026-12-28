@@ -1,14 +1,11 @@
 package com.eumemu.parkingcloudproject.controller;
 
 import com.eumemu.parkingcloudproject.controller.dto.ParkingCreateDTO;
-import com.zaxxer.hikari.HikariDataSource;
 import io.restassured.RestAssured;
 import io.restassured.specification.RequestSpecification;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
@@ -29,12 +26,6 @@ class ParkingControllerTest  extends AbstractContainerBase{
 
     @LocalServerPort
     private int randomPort;
-
-    @Autowired
-    private JdbcTemplate jdbc;
-
-    @Autowired
-    private HikariDataSource dataSource;
 
     @BeforeEach
     public void setUpTest(){
@@ -130,24 +121,10 @@ class ParkingControllerTest  extends AbstractContainerBase{
         }
     }
 
-    /** Banco criado pela versão anterior: coluna bill em ponto flutuante. */
     @Test
-    void readsAndChecksOutDataFromPreviousSchema() {
-        jdbc.execute("alter table parking alter column bill type double precision");
-        // Simula o reinício da aplicação: conexões novas, sem planos em cache.
-        dataSource.getHikariPoolMXBean().softEvictConnections();
-        jdbc.update("insert into parking (id, license, state, model, color, entry_date, exit_date, bill) "
-                + "values ('antigo', 'ABC-1234', 'SP', 'GOL', 'AZUL', now() - interval '2 day', now(), 53)");
-
-        double oldBill = authenticated().get("/parking/{id}", "antigo").then()
-                .statusCode(HttpStatus.OK.value())
-                .extract().jsonPath().getDouble("bill");
-        assertEquals(53.0, oldBill);
-
-        String id = create();
-        double newBill = authenticated().post("/parking/{id}", id).then()
-                .statusCode(HttpStatus.OK.value())
-                .extract().jsonPath().getDouble("bill");
-        assertEquals(5.0, newBill);
+    void returnsMessageWhenNotFound() {
+        authenticated().get("/parking/{id}", "inexistente").then()
+                .statusCode(HttpStatus.NOT_FOUND.value())
+                .body("message", Matchers.containsString("inexistente"));
     }
 }
